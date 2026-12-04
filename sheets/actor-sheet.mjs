@@ -60,12 +60,14 @@ export class WoDActorSheet extends LoomHandlebarsMixin(LoomActorSheet) {
     if (typeof super.mount === 'function') await super.mount();
     this._applyActiveTab();
     this._detachSideTabs();
+    this._wireDragToHotbar(this.element);
   }
 
   _postRender() {
     if (typeof super._postRender === 'function') super._postRender();
     this._applyActiveTab();
     this._detachSideTabs();
+    this._wireDragToHotbar(this.element);
   }
 
   onClose() {
@@ -133,6 +135,33 @@ export class WoDActorSheet extends LoomHandlebarsMixin(LoomActorSheet) {
     this._sideTabsRaf = null;
     this._sideTabsEl?.remove();
     this._sideTabsEl = null;
+  }
+
+  _wireDragToHotbar(root) {
+    if (!root) return;
+    for (const btn of root.querySelectorAll('.wod-weapon-attack-btn[data-id], .wod-item-roll[data-id], .wod-item-edit[data-id], .wod-item-edit-btn[data-id]')) {
+      const id = btn.dataset.id;
+      const row = btn.closest('tr, li, .wod-item-row, .wod-weapon-row, .wod-power-row, .wod-item-card') ?? btn.parentElement;
+      if (id && row && !row.dataset.dragItemId) {
+        row.dataset.dragItemId = id;
+        row.setAttribute('draggable', 'true');
+      }
+    }
+    if (this._hasDragListener) return;
+    this._hasDragListener = true;
+    root.addEventListener('dragstart', (e) => {
+      const row = e.target instanceof HTMLElement ? e.target.closest('[data-drag-item-id]') : null;
+      if (!row || !this.document) return;
+      const item = this.document.items?.find((i) => String(i?.id) === String(row.dataset.dragItemId));
+      if (!item || !e.dataTransfer) return;
+      e.dataTransfer.setData('text/plain', JSON.stringify({
+        type: 'Item',
+        actorId: this.document.id,
+        itemId: item.id,
+        name: item.name || '',
+        imgUrl: item.imgUrl || item.img || '',
+      }));
+    });
   }
 
   _applyActiveTab() {
@@ -1250,6 +1279,7 @@ export class WoDActorSheet extends LoomHandlebarsMixin(LoomActorSheet) {
 
     this._applyActiveTab();
     this._detachSideTabs();
+    this._wireDragToHotbar(this.element);
     this._wireNativeFieldSave();
 
     // 0. Listener de Arte do Personagem (Editor de Retrato do Loom)
@@ -2035,12 +2065,15 @@ export class WoDActorSheet extends LoomHandlebarsMixin(LoomActorSheet) {
         const attackPool = Math.max(1, (attrs.dexterity || 1) + combatAbility + penalty);
         const difficulty = parseInt(weapon.systemData?.difficulty, 10) || 6;
 
+        const rawRange = Number(weapon.systemData?.range);
         openRollDialog({
           title: `${t('system.combat.attack', 'Ataque')}: ${weapon.name}`,
           pool: attackPool,
           difficulty: difficulty,
           actor: this.document,
-          label: `${weapon.name} (${t('system.attributes.dexterity', 'Destreza')} + ${abilityName})`
+          label: `${weapon.name} (${t('system.attributes.dexterity', 'Destreza')} + ${abilityName})`,
+          itemId: weapon.id,
+          range: Number.isFinite(rawRange) && rawRange > 0 ? rawRange : undefined
         });
       });
     });
@@ -2192,12 +2225,15 @@ export class WoDActorSheet extends LoomHandlebarsMixin(LoomActorSheet) {
         const itemLevel = parseInt(item.systemData?.level, 10) || 1;
         const diff = parseInt(item.systemData?.difficulty, 10) || 6;
 
+        const rawRange = Number(item.systemData?.range);
         openRollDialog({
           title: `${item.name} (${item.type})`,
           pool: itemLevel,
           difficulty: diff,
           actor: this.document,
-          label: `${item.name} [${item.type}]`
+          label: `${item.name} [${item.type}]`,
+          itemId: item.id,
+          range: Number.isFinite(rawRange) && rawRange > 0 ? rawRange : undefined
         });
       });
     });

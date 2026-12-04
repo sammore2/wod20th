@@ -71,7 +71,9 @@ export async function rollWoD({
   willpower = false,
   label = '',
   actor = null,
-  actorName = ''
+  actorName = '',
+  itemId = '',
+  range = undefined
 }) {
   const safePool = Math.max(1, parseInt(pool, 10) || 1);
   const safeDiff = Math.min(10, Math.max(2, parseInt(difficulty, 10) || 6));
@@ -91,7 +93,9 @@ export async function rollWoD({
       pool: safePool,
       specialty: Boolean(specialty),
       willpower: Boolean(willpower),
-      actorName: finalActorName
+      actorName: finalActorName,
+      ...(itemId ? { itemId: String(itemId) } : {}),
+      ...(typeof range === 'number' && range > 0 ? { range } : {})
     }
   });
 }
@@ -110,7 +114,9 @@ export async function openRollDialog({
   difficulty = 6,
   specialty = false,
   willpower = false,
-  label = ''
+  label = '',
+  itemId = '',
+  range = undefined
 } = {}) {
   const system = actor?.systemData || {};
   const derived = system.derived || {};
@@ -401,7 +407,9 @@ export async function openRollDialog({
         willpower: result.willpower,
         label: result.label || label || dialogTitle,
         actor,
-        actorName
+        actorName,
+        itemId,
+        range
       });
       return true;
     } catch (err) {

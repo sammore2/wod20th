@@ -1,7 +1,7 @@
 import { SystemRegistry, defineSystem, sheets, settings } from '/_loom/sdk/index.js';
 import { WoDActorSheet } from './sheets/actor-sheet.mjs';
 import { WoDItemSheet } from './sheets/item-sheet.mjs';
-import { registerWoDRollCard } from './scripts/dice.mjs';
+import { registerWoDRollCard, openRollDialog } from './scripts/dice.mjs';
 import { initWoDSettings } from './scripts/wod-settings.mjs';
 import {
   getActiveWerewolfAttributes,
@@ -365,7 +365,31 @@ SystemRegistry.register(defineSystem({
         }
       ]
     };
-  }
+  },
+
+  async useItem(actorId, itemId) {
+    if (!actorId || !itemId || typeof window === 'undefined') return;
+    const actor = await window.Loom?.api?.get?.(`/actors/${encodeURIComponent(actorId)}?populate=true`).catch(() => null);
+    if (!actor) return;
+    const item = (actor.items || []).find((i) => i && String(i.id) === String(itemId))
+      ?? await window.Loom?.api?.get?.(`/items/${encodeURIComponent(itemId)}`).catch(() => null);
+    if (!item) return;
+    const sys = actor.systemData || {};
+    const attrs = sys.derived?.activeAttributes || sys.attributes || {};
+    const abilities = sys.abilities || {};
+    const penalty = sys.derived?.healthPenalty || 0;
+    const rawRange = Number(item.systemData?.range);
+    const range = Number.isFinite(rawRange) && rawRange > 0 ? rawRange : undefined;
+    const diff = parseInt(item.systemData?.difficulty, 10) || 6;
+    if (item.type === 'weapon') {
+      const isFirearm = (item.systemData?.category === 'firearms') || /pistola|rev[oó]lver|espingarda|rifle|fuzil/i.test(item.name || '');
+      const abilityVal = isFirearm ? (abilities.firearms?.value || 0) : (abilities.melee?.value || abilities.brawl?.value || 0);
+      const pool = Math.max(1, (attrs.dexterity || 1) + abilityVal + penalty);
+      return openRollDialog({ title: item.name, pool, difficulty: diff, actor, label: item.name, itemId: item.id, range });
+    }
+    const pool = Math.max(1, parseInt(item.systemData?.level, 10) || 1);
+    return openRollDialog({ title: `${item.name} (${item.type})`, pool, difficulty: diff, actor, label: `${item.name} [${item.type}]`, itemId: item.id, range });
+  },
 }));
 
 // 2. Registra Fichas de Ator e de Itens no Catálogo do LoomVTT
