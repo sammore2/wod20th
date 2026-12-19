@@ -5,6 +5,15 @@ Each release tag `vX.Y.Z` publishes the section headed `## [X.Y.Z]` as its relea
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
+### Added
+- Character select screen: the ruleset sets its own theme, starter outfit and which actor types can be picked.
+- 3D scenes: casting sends the item's range, and items can be dragged to the action bar and used from there.
+
+### Changed
+- Smaller background picture, so the sheet loads faster.
+
 ## [0.1.0]
 
 ### Added
